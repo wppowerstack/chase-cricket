@@ -1,0 +1,20 @@
+The original cricket uniform and animation rig use CC0 1.0 data from MakeHuman.
+Source https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data
+3dobjs/base.obj, rigs/default_weights.mhw and targets/macrodetails/{asian-male-young,caucasian-male-young,universal-male-young-maxmuscle-averageweight}.target
+Data Collection AB, Joel Palmius and Jonas Hauquier. Original targets by Manuel Bastioni.
+https://creativecommons.org/publicdomain/zero/1.0/
+Three.js license in three-LICENSE.txt.
+
+CHASE 20 | Batting movement
+
+Cover drive and Pull
+© Acabashi, 2020, Wikimedia Commons. Creative Commons Attribution-ShareAlike 4.0 International.
+https://commons.wikimedia.org/wiki/File:Aythorpe_Roding_CC_v_Terling_CC,_Essex,_England_Video_2_batsman_hits_cover_drives.webm
+https://commons.wikimedia.org/wiki/File:Hatfield_Heath_CC_v_Potter_Street_%26_Church_Langley_CC_Video_2_pull_shot_four_runs.webm
+Changes include cropped tracking regions, numerical pose extraction, correction of obscured joints, smoothing, time alignment and adaptation to a fictional athlete. The adapted drive and pull movement tracks are released under CC BY-SA 4.0.
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Sweep
+Aggregate motion measurements from two samples of rokmr's cricket-shot dataset (validation sweep 0010 and 0011).
+https://huggingface.co/datasets/rokmr/cricket-shot
+No match footage, faces, recordings or player likenesses are included.

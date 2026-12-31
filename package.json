@@ -1,0 +1,1 @@
+{"private":true,"type":"module","scripts":{"build":"asc cpu.ts -O3 --runtime stub --initialMemory 1024 -o dist/cpu.wasm && esbuild main.js --bundle --minify --outfile=dist/game.js","test":"node tooling/test.mjs"},"dependencies":{"three":"0.171.0"},"devDependencies":{"@napi-rs/canvas":"0.1.80","assemblyscript":"0.28.21","esbuild":"0.28.2"}}

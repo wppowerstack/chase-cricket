@@ -1,0 +1,57 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Chase 20 | Dharamshala</title>
+<style>
+*{box-sizing:border-box;touch-action:manipulation;user-select:none}body{margin:0;background:#071329 url(ground.webp) center/cover;color:white;font: bold 16px Arial;overflow:hidden;height:100dvh}section,canvas,#hero{position:absolute;inset:0;width:100%;height:100%}[hidden]{display:none!important}#home{background:linear-gradient(90deg,#040d20f7,#06142acd 32%,transparent 73%),linear-gradient(transparent 72%,#041126ba);display:flex;align-items:center;padding:0 8vw}#hero{object-fit:contain;object-position:right bottom;left:auto;right:3%;width:59%;filter:drop-shadow(0 12px 20px #0006)}main{position:relative;width:min(395px,90vw)}h1{font:italic 1000 clamp(55px,8vw,122px)/.9 Arial;letter-spacing:-.085em;margin:2vh 0 4vh;white-space:nowrap}em,b{color:#d5ff38}small,label{font:800 11px Arial;letter-spacing:2px;text-transform:uppercase}label{display:block;margin:3vh 0 9px;color:#becce1}button,select{font:inherit;border:1px solid #ffffff49;border-radius:10px;background:#10223cec;color:white;padding:15px;cursor:pointer}button:active{transform:scale(.96)}select{width:100%;border-left:6px solid gold}div{display:flex;gap:8px}button{flex:1}.on,.go{color:#09152a;background:#d5ff38;border-color:transparent}.go{width:100%;margin-top:3vh;font-size:18px;padding:18px}#hud{position:absolute;top:2%;left:3%;right:3%;justify-content:space-between;align-items:center;background:#061329ed;padding:10px 14px;border-radius:12px;font-size:clamp(13px,2vw,22px)}#hud small{letter-spacing:1px;font-size:10px;color:#c3d2e7}#hud button{flex:none;padding:9px}#controls{position:absolute;bottom:9px;left:50%;transform:translateX(-50%);width:min(96%,480px)}#meter{position:absolute;bottom:72px;left:50%;transform:translateX(-50%);width:min(70%,335px);background:linear-gradient(90deg,#223453 55%,#ffb139 70%,#aaff33 77% 83%,#ffae32 90%,#27344a);height:11px;border:1px solid #fff;border-radius:9px}i{position:absolute;width:5px;height:19px;top:-5px;background:white;box-shadow:0 0 5px black}#msg{position:absolute;top:24%;width:100%;text-align:center;font:italic 1000 clamp(23px,4vw,55px) Arial;text-shadow:0 3px 10px #000}#overlay{display:grid;place-items:center;background:#030d215e}article{width:min(92%,400px);background:#07162bf5;border:1px solid #ffffff47;padding:27px;border-radius:20px;text-align:center}p{line-height:1.55;color:#ccdbed;font-size:15px}h2{font-size:32px;margin:17px 0}#back{background:none;border:0;font-size:14px;margin-top:6px}
+@media(max-aspect-ratio:1/1){#hero{height:52%;width:80%;right:0;top:0}#home{align-items:end;padding:0 6% 5vh;background:linear-gradient(transparent 20%,#05122ae8 59%,#05122a)}main{width:100%}h1{font-size:16vw;margin:1vh 0 2vh}label{margin-top:2vh}}
+@media(max-height:530px){label{margin:10px 0 4px}button,select,.go{padding:9px}h1{margin:8px 0}#meter{bottom:47px}#controls{width:34%;left:81%}#meter{width:31%;left:81%}#controls button{font-size:12px;padding:9px 2px}article{padding:12px}h2,p{margin:6px}}
+#credits{position:absolute;bottom:8px;right:14px;color:#d1dbe7;background:#051124aa;text-decoration:none;font:11px Arial;padding:4px 7px;border-radius:4px}
+.showcase #replay{top:max(14px,env(safe-area-inset-top));right:14px;bottom:auto;left:auto;background:#d5ff38;color:#071329;font-weight:700;cursor:pointer}
+.showcase #reviewDetail{font-size:14px;letter-spacing:.6px;padding:11px 18px}
+</style>
+<style>
+#hud{top:12px;left:12px;width:max-content;right:auto;gap:18px;padding:8px 11px;background:#081424c9;font-size:15px;line-height:1.12;border-radius:9px;pointer-events:none}#hud small{font-size:9px}#pause{position:fixed;right:12px;top:12px;pointer-events:auto;border-radius:50%;width:38px;height:38px;background:#071526a6}#msg{top:16%;font-size:clamp(26px,4vw,52px);pointer-events:none}#msg small{display:block;font-style:normal;margin-top:3px;text-shadow:0 2px 4px black}#meter{width:min(45vw,270px);height:8px;bottom:max(19px,env(safe-area-inset-bottom));left:50%;pointer-events:none;background:linear-gradient(90deg,#0714269c 35%,#ffae35 72%,#caff36 78% 86%,#fcb640 92%,#0714269c)}#cue{position:absolute;bottom:38px;left:50%;transform:translateX(-50%);font-size:11px;letter-spacing:1.6px;text-shadow:0 1px 4px black;pointer-events:none}#needle{height:16px}#field{touch-action:none;cursor:crosshair}#home{background:linear-gradient(90deg,#040d20ee,#06142aaf 32%,transparent 73%),linear-gradient(transparent 72%,#041126ba)}@media(max-aspect-ratio:1/1){#home{background:linear-gradient(transparent 20%,#05122ae8 59%,#05122a)}}@media(max-height:530px){#hud{top:6px;left:6px;font-size:12px}#msg{top:15%}article{width:min(95%,490px)}}
+#credits{position:absolute;bottom:8px;right:14px;color:#d1dbe7;background:#051124aa;text-decoration:none;font:11px Arial;padding:4px 7px;border-radius:4px}
+.showcase #replay{top:max(14px,env(safe-area-inset-top));right:14px;bottom:auto;left:auto;background:#d5ff38;color:#071329;font-weight:700;cursor:pointer}
+.showcase #reviewDetail{font-size:14px;letter-spacing:.6px;padding:11px 18px}
+</style>
+<style>
+#radar{position:absolute;pointer-events:none;right:2.1%;bottom:3.3%;width:clamp(78px,14vmin,132px);filter:drop-shadow(0 2px 6px #00142b52)}
+#cue{white-space:nowrap;color:white;text-transform:uppercase;background:#05152ecc;border-radius:4px;padding:5px 10px;font-size:10px;letter-spacing:1.25px}
+#cue:empty{display:none}#hud{border-radius:4px;border-left:4px solid #d5ff38;background:linear-gradient(110deg,#081831f7,#102442df);box-shadow:0 3px 12px #06152950}
+#need{border-left:1px solid #ffffff4a;padding-left:12px}
+#msg{top:auto;bottom:10%}#msg small{letter-spacing:1px}
+article{max-height:94dvh;overflow-y:auto;touch-action:pan-y}
+@media(max-width:490px){#cue,#meter{left:40%}#msg{bottom:15%}#info{font-size:14px}}
+@media(max-height:530px){#info{font-size:13px;line-height:1.35}.go{margin-top:5px}#meter,#cue{left:50%}#radar{width:68px}}
+#credits{position:absolute;bottom:8px;right:14px;color:#d1dbe7;background:#051124aa;text-decoration:none;font:11px Arial;padding:4px 7px;border-radius:4px}
+.showcase #replay{top:max(14px,env(safe-area-inset-top));right:14px;bottom:auto;left:auto;background:#d5ff38;color:#071329;font-weight:700;cursor:pointer}
+.showcase #reviewDetail{font-size:14px;letter-spacing:.6px;padding:11px 18px}
+</style>
+<style>
+#meter{height:10px;width:clamp(170px,54vw,334px);box-shadow:0 1px 5px #040c1bab;border:1px solid #b0bed0a6;background:linear-gradient(to right,#091729df 0% 39.5%,#2582b7 39.5% calc(68% - var(--good)),#f39935 calc(68% - var(--good)) calc(68% - var(--sweet)),#cbff3b calc(68% - var(--sweet)) calc(68% + var(--sweet)),#f39935 calc(68% + var(--sweet)) calc(68% + var(--good)),#2582b7 calc(68% + var(--good)) 96.5%,#091729df 96.5% 100%);transition:opacity .15s}
+#meter:before{content:"";position:absolute;left:68%;top:-6px;border:4px solid transparent;border-top:5px solid #d9ff63;transform:translateX(-50%)}
+#needle{transform:translateX(-50%);border-radius:2px;width:3px;height:19px;box-shadow:0 0 0 1px #081021,0 0 4px #12283b}
+#cue{bottom:max(42px,calc(env(safe-area-inset-bottom) + 19px))}
+#msg.boundary{left:50%;width:max-content;max-width:88%;padding:5px 23px 9px;transform:translateX(-50%);border-left:4px solid #d5ff38;border-radius:4px;color:#e3ff6c;font-size:clamp(22px,3.4vw,43px);background:linear-gradient(110deg,#05152cec,#0c2542e8);animation:arrive .2s ease-out}
+#msg.boundary small{font-size:10px;color:white}
+@keyframes arrive{from{opacity:0;transform:translate(-50%,8px)}}
+#bowling{position:absolute;top:calc(100% + 3px);left:-4px;background:#07172ee6;color:#e7f4ff;border-radius:3px;padding:5px 9px;font:700 10px Arial;letter-spacing:1.1px;text-transform:uppercase;white-space:pre}
+#meter{height:11px}
+@media(max-height:510px){#bowling{font-size:9px;padding:3px 6px}}
+#replay,#reviewDetail{position:absolute;left:13px;bottom:max(16px,env(safe-area-inset-bottom));padding:9px 12px;border-radius:6px;background:#061931e6;color:#fff;font-size:12px;letter-spacing:.45px}
+#reviewDetail{display:none;left:50%;transform:translateX(-50%);font-size:11px;white-space:nowrap;border-left:3px solid #daff44}
+.replaying #reviewDetail{display:block}
+.replaying #cue,.replaying #meter,.replaying #msg,.replaying #radar,.replaying #bowling{display:none}
+@media(max-width:600px){#replay{bottom:auto;top:66px;right:12px;left:auto}}
+#credits{position:absolute;bottom:8px;right:14px;color:#d1dbe7;background:#051124aa;text-decoration:none;font:11px Arial;padding:4px 7px;border-radius:4px}
+.showcase #replay{top:max(14px,env(safe-area-inset-top));right:14px;bottom:auto;left:auto;background:#d5ff38;color:#071329;font-weight:700;cursor:pointer}
+.showcase #reviewDetail{font-size:14px;letter-spacing:.6px;padding:11px 18px}
+</style><section id=home><img id=hero src=hero.webp><main><small>⛰ &nbsp; Dharamshala &nbsp; / &nbsp; <b>Level <span id=lv></span></b></small><h1>CHASE <em>20</em></h1><label for=team>Batting team</label><select id=team></select><label>Overs to play</label><div id=overs><button class=on>5</button><button>10</button><button>20</button></div><button class=go id=start disabled>Loading stadium…</button></main><a id=credits href="assets.txt" target="_blank" rel="noopener">Credits</a></section>
+<section id=game hidden><canvas id=field></canvas><button hidden id=replay>↺ Replay</button><span id=reviewDetail></span><div id=hud><span id=bowling></span><span id=score></span><span id=need></span><button id=pause>Ⅱ</button></div><svg id="radar" viewBox="0 0 100 100" aria-label="Field map and shot direction">
+<circle cx="50" cy="50" r="45" fill="#081a29" fill-opacity=".7" stroke="#ffffffaa"/>
+<circle cx="50" cy="44" r="21" stroke-dasharray="2 3" fill="none" stroke="#fff6"/>
+<rect x="48" y="37" width="4" height="15" fill="#f8dfa4aa"/>
+<g id="spots" fill="#f8fcff"></g>
+<g id="arrow" color="#daff57"><path fill="currentColor" d="M49 50 L48 16 L44 18 L50 7 L56 18 L52 16 L51 50Z"/></g>
+<circle id="dot" cx="50" cy="50" r="3.1" fill="#deff56" stroke="#102736"/></svg><span id=msg></span><div id=meter><i id=needle></i></div><span id=cue></span></section>
+<section id=overlay hidden><article><small id=kicker></small><h2 id=head></h2><p id=info></p><button class=go id=action></button><button id=back>Team selection</button></article></section>
+<script src=game.js></script></html>
