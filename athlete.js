@@ -1,16 +1,24 @@
 import * as T from 'three'
+import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
+import {clone as cloneSkinned} from 'three/examples/jsm/utils/SkeletonUtils.js'
 const models={}
+let batterScene=null
 const v=(...p)=>new T.Vector3(...p)
 export async function loadAthlete(cpu){
- await Promise.all(['distance',cpu?'match':'athlete'].map(async name=>{
+ const tasks=['distance',cpu?'match':'athlete'].map(async name=>{
   let a=await (await fetch(name+'.bin')).arrayBuffer(),k=0
   function take(type,n){let b=new type(a,k,n);k+=b.byteLength;return b}
   const [n,m]=take(Uint32Array,3),bind=Array.from({length:12},()=>v().fromArray(take(Float32Array,3)))
   const rest=take(Float32Array,n*3),bones=take(Uint8Array,n*4),weights=take(Uint8Array,n*4),mat=take(Uint8Array,n),patch=take(Uint8Array,n),index=take(Uint16Array,m)
   if(k!==a.byteLength)throw Error('Model size mismatch')
   models[name]={bind,n,rest,bones,weights,mat,patch,index}
- }))
+ })
+ if(!cpu){
+  tasks.push(new GLTFLoader().loadAsync('batter.glb').then(g=>{batterScene=g.scene}).catch(()=>{}))
+ }
+ await Promise.all(tasks)
 }
+export function cloneBatter(){return batterScene?cloneSkinned(batterScene):null}
 export function fabric(primary,accent,skin,hair,team){
  const cv=document.createElement('canvas');cv.width=512;cv.height=1024
  const c=cv.getContext('2d')

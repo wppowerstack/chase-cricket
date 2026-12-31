@@ -1,6 +1,6 @@
 import {RADIUS,SWING,PERFECT,GOOD,RELEASE,advance,timingError,grade,meterAt} from './timing.js'
 import {selectShot,gesture} from './shots.js'
-import {athlete,fabric,loadAthlete} from './athlete.js'
+import {athlete,fabric,loadAthlete,cloneBatter} from './athlete.js'
 import {swingPose,sweep} from './batting.js'
 import {shotPath} from './flight.js'
 import {bowlerMotion,trajectory,nextDelivery,deliveryProfile,runningPose,length as pitchLength} from './motion.js'
@@ -329,8 +329,73 @@ function joint(a,b,len,pole){
  let v=b.clone().sub(a),p=pole.addScaledVector(v,-pole.dot(v)/max(.00001,v.lengthSq())).normalize()
  return a.clone().lerp(b,.5).addScaledVector(p,sqrt(max(.0003,len*len-v.lengthSq()/4)))
 }
-function player(teamID,bat=false,detail=false){
+function player(teamID,bat=false,detail=false,isBatter=false){
  const root=group(actors),body=group(root),head3=group(root),A=colors[teamID],B=trim[teamID],D=new T.Color(A).multiplyScalar(.55),ink=teamID===0?navy:ivory
+ if(isBatter){
+  const model=cloneBatter()
+  if(model){
+   model.scale.setScalar(1.06)
+   model.traverse(o=>{if(o.isMesh)o.frustumCulled=false})
+   root.add(model)
+   const bone=name=>model.getObjectByName('mixamorig'+name)||model.getObjectByName('mixamorig:'+name)
+   const bones={hips:bone('Hips'),head:bone('Head'),arm:[bone('RightArm'),bone('LeftArm')],fore:[bone('RightForeArm'),bone('LeftForeArm')],hand:[bone('RightHand'),bone('LeftHand')],upleg:[bone('RightUpLeg'),bone('LeftUpLeg')],leg:[bone('RightLeg'),bone('LeftLeg')],foot:[bone('RightFoot'),bone('LeftFoot')],toe:[bone('RightToeBase'),bone('LeftToeBase')]}
+   Object.values(bones).flat().forEach(b=>{if(b)b.userData.restQ=b.quaternion.clone()})
+   let stick=group(root)
+   shape('#19253d',[[-.217,.016],[.132,.016]])
+   for(let j=0;j<15;j++)shape('#788392',[[-.18+j*.02,.0165],[-.178+j*.02,.0165]],8)
+   box('#ffdfa6',0,-.476,0,.111,.57,.061);box('#d99c55',0,-.49,.03,.048,.51,.017)
+   for(let s of [-1,1]){box(navy,0,-.326,.04*s,.095,.21,.005);box('#a4ff44',0,-.248,.045*s,.069,.044,.005);box('#f5ebe0',0,-.322,.045*s,.036,.068,.005)}
+   box(B,0,-.76,0,.111,.013,.06);mesh(stick)
+   const pWQ=new T.Quaternion(),pInv=new T.Quaternion(),rWQ=new T.Quaternion(),dQ=new T.Quaternion(),v0=V(),v1=V(),tDir=V()
+   const aimBone=(b,c,from,to)=>{
+    if(!b||!c)return
+    b.quaternion.copy(b.userData.restQ);b.updateMatrixWorld(true)
+    b.getWorldPosition(v0);c.getWorldPosition(v1)
+    v1.sub(v0).normalize();tDir.copy(to).sub(from).normalize().applyQuaternion(rWQ)
+    dQ.setFromUnitVectors(v1,tDir)
+    b.parent.getWorldQuaternion(pWQ);pInv.copy(pWQ).invert()
+    b.quaternion.premultiply(pInv.multiply(dQ).multiply(pWQ));b.updateMatrixWorld(true)
+   }
+   function pose(hip,yaw,lean,feet,hands,watch,batEnd,bladeQ,toes,free,motion){
+    const fade=1-(free?.weight??0),roll=(motion?.roll??0)*fade,nod=(motion?.nod??0)*fade
+    body.position.copy(hip);body.rotation.set(lean,yaw,roll,'YXZ')
+    const at=(x,y,z)=>V(x,y,z).applyQuaternion(body.quaternion).add(hip)
+    head3.rotation.set(-.08+nod,watch,roll*.31,'YXZ')
+    stick.position.copy(hands);let axis=hands.clone().sub(batEnd).normalize()
+    stick.quaternion.setFromUnitVectors(Y,axis);stick.rotateY(.25)
+    if(bladeQ)stick.quaternion.copy(bladeQ)
+    root.updateMatrixWorld(true);root.getWorldQuaternion(rWQ)
+    if(bones.hips){
+     v0.copy(at(0,.093,0)).applyMatrix4(root.matrixWorld);bones.hips.parent.worldToLocal(v0);bones.hips.position.copy(v0)
+     bones.hips.parent.getWorldQuaternion(pWQ);bones.hips.quaternion.copy(pWQ.invert().multiply(rWQ).multiply(body.quaternion));bones.hips.updateMatrixWorld(true)
+    }
+    if(bones.head){
+     bones.head.parent.getWorldQuaternion(pWQ);bones.head.quaternion.copy(pWQ.invert().multiply(rWQ).multiply(head3.quaternion));bones.head.updateMatrixWorld(true)
+    }
+    for(let i=0;i<2;i++){
+     const d=i?1:-1,foot=feet[i],ankle=foot.clone().add(V(0,.083,0)),h=at(.115*d,0,-.01),toe=toes?.[i]??yaw
+     const kneel=i?0:(motion?.kneel??0)*fade,heel=i?0:(motion?.heel??0)*fade
+     const pole=V(sin(toe),.08,cos(toe)).lerp(V(.12,-.89,-1),kneel)
+     const knee=joint(h,ankle,.459,pole)
+     if(kneel)knee.y=max(knee.y,.165*kneel)
+     aimBone(bones.upleg[i],bones.leg[i],h,knee)
+     aimBone(bones.leg[i],bones.foot[i],knee,ankle)
+     aimBone(bones.foot[i],bones.toe[i],V(0,0,0),V(sin(toe),-.35+.3*heel,cos(toe)))
+     const shoulder=bones.arm[i]?(bones.arm[i].getWorldPosition(v0),root.worldToLocal(v0.clone())):at(.196*d,.483,.014)
+     const wrist=V(0,d*.054,0).applyQuaternion(stick.quaternion).add(hands)
+     if(i===1&&free)wrist.lerp(free.point,free.weight)
+     const lift=(motion?.elbow??0)*fade
+     const armPole=V(-d*.62,-.8,.63)
+     if(i&&bladeQ)armPole.set(.34,-.82,-.84).lerp(V(-.58,.72,-.86),min(1,lift))
+     else armPole.lerp(V(.9,-.32,.48),lift*.65)
+     const elbow=joint(shoulder,wrist,.255,armPole)
+     aimBone(bones.arm[i],bones.fore[i],shoulder,elbow)
+     aimBone(bones.fore[i],bones.hand[i],elbow,wrist)
+    }
+   }
+   return {root,pose,stick}
+  }
+ }
  lowDetail=!detail
  let num=detail&&bat&&texture(256,256,c=>{c.fillStyle=ink;c.font='bold 37px Arial';c.textAlign='center';c.fillText(short(teamID),128,53);c.font='900 150px Arial';c.fillText('07',128,190);c.fillRect(70,213,116,6)})
  if(!kits.has(teamID))kits.set(teamID,fabric(A,B,skin,hair,teamID))
@@ -434,7 +499,7 @@ function build(){
  kits.clear()
  if(cpu){if(!base){render();base=ptr}ptr=base}
  activeFielder=null;cacheFrame=false;actors=group();shadowPairs=[];bails=[]
- batter=player(+team.value,true,true);bowler=player(opp,false,true)
+ batter=player(+team.value,true,true,true);bowler=player(opp,false,true)
  other=player(+team.value,true);keeper=player(opp);keeper.root.visible=false
  setGuard()
  fielders=[[-8,-16],[8,-19],[-17,-30],[19,-34],[-29,-9],[32,-13],[1,-48],[-24,22],[28,18]].map(([x,z])=>{
@@ -465,7 +530,7 @@ function build(){
  for(let actor of [batter,bowler,other,keeper,...fielders]){
   const root=actor.root;root.staticField=actor!==batter&&actor!==bowler
   root.traverse(o=>{
-   if(!o.isMesh||o.material.map&&!o.material.isMeshPhongMaterial)return
+   if(!o.isMesh||o.isSkinnedMesh||o.material.map&&!o.material.isMeshPhongMaterial)return
    const s=new T.Mesh(o.geometry,shadowMat)
    s.playerRoot=o.playerRoot=root;s.isShadow=true;s.far=actor!==batter;s.matrixAutoUpdate=false;s.frustumCulled=false
    s.staticField=o.staticField=root.staticField
