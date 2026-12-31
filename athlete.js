@@ -14,7 +14,7 @@ export async function loadAthlete(cpu){
   models[name]={bind,n,rest,bones,weights,mat,patch,index}
  })
  if(!cpu){
-  tasks.push(new GLTFLoader().loadAsync('batter.glb').then(g=>{batterScene=g.scene}).catch(()=>{}))
+  tasks.push(new GLTFLoader().loadAsync('batter.glb').then(g=>{batterScene=g.scene}).catch(e=>console.error('batter.glb load error:',e)))
  }
  await Promise.all(tasks)
 }

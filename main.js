@@ -14,7 +14,7 @@ const {sin,cos,PI,abs,sqrt,min,max,atan2}=Math, tau=PI*2,V=(...p)=>new T.Vector3
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(44,1,.045,250)
 let activeFielder, saved,cacheFrame,gl,cpu,ctx,mem,ptr,frameBuf,tmp,matp,img,quality=1
 async function initRenderer(){
- const context=field.getContext('webgl2',{antialias:true,alpha:false,stencil:true,failIfMajorPerformanceCaveat:true})
+ const context=field.getContext('webgl2',{antialias:true,alpha:false,stencil:true})
  if(context){gl=new T.WebGLRenderer({canvas:field,context,stencil:true});gl.setClearColor(0x95abc9)}
  else{
  cpu=(await WebAssembly.instantiate(await(await fetch('cpu.wasm')).arrayBuffer())).instance.exports
@@ -329,8 +329,106 @@ function joint(a,b,len,pole){
  let v=b.clone().sub(a),p=pole.addScaledVector(v,-pole.dot(v)/max(.00001,v.lengthSq())).normalize()
  return a.clone().lerp(b,.5).addScaledVector(p,sqrt(max(.0003,len*len-v.lengthSq()/4)))
 }
-function player(teamID,bat=false,detail=false){
+function player(teamID,bat=false,detail=false,isBatter=false){
  const root=group(actors),body=group(root),head3=group(root),A=colors[teamID],B=trim[teamID],D=new T.Color(A).multiplyScalar(.55),ink=teamID===0?navy:ivory
+ if(isBatter){
+  const model=cloneBatter()
+  if(model){
+   model.scale.setScalar(1.03)
+   model.traverse(o=>{
+    if(!o.isMesh)return
+    o.frustumCulled=false
+    if(o.material){
+     o.material=o.material.clone()
+     if(o.name==='outfit_top'){o.material.map=null;o.material.color.set(A)}
+     else if(o.name==='outfit_bottom'){o.material.map=null;o.material.color.set(A).multiplyScalar(.9)}
+     else if(o.name==='outfit_shoes'){o.material.color.set('#f4f6fa')}
+    }
+   })
+   root.add(model)
+   const bone=name=>model.getObjectByName(name)
+   const bones={hips:bone('Hips'),head:bone('Head'),arm:[bone('RightArm'),bone('LeftArm')],fore:[bone('RightForeArm'),bone('LeftForeArm')],hand:[bone('RightHand'),bone('LeftHand')],upleg:[bone('RightUpLeg'),bone('LeftUpLeg')],leg:[bone('RightLeg'),bone('LeftLeg')],foot:[bone('RightFoot'),bone('LeftFoot')],toe:[bone('RightToeBase'),bone('LeftToeBase')]}
+   Object.values(bones).flat().forEach(b=>{if(b)b.userData.restQ=b.quaternion.clone()})
+   // Helmet
+   shape(A,[[-.009,.112,.129,0,-.011,B],[.004,.119,.13,0,-.012,B],[.012,.118,.13,0,-.012],[.061,.112,.123,0,-.012],[.11,.088,.092],[.132,.061,.066],[.146,0,0]],22)
+   ell(A,0,.013,.095,.112,.01,.094,18);ell(navy,0,.019,-.138,.046,.014,.005)
+   for(let x of [-.04,0,.04])ell(navy,x,.072,-.119+abs(x)*.29,.007,.009,.005)
+   for(let d of [-1,1]){ell(A,d*.102,-.026,-.007,.018,.063,.054);ell(navy,d*.119,-.027,-.007,.004,.024,.025);for(let j=0;j<3;j++)ell(navy,d*.108,.041,-.037+j*.031,.005,.006,.011,6);box(navy,d*.106,-.086,.063,.006,.102,.007)}
+   for(let j=0;j<4;j++){let y=-.046-j*.028;for(let i=-7;i<7;i++){let a=i*.19,off=pos.length/3;for(let da of [a,a+.19])for(let dy of [-.003,.003])vertex(.11*sin(da),y+dy,.145*cos(da)+.01,new T.Color('#303445'));quad(off,off+1,off+3,off+2)}}
+   mesh(head3);head3.scale.setScalar(1.14)
+   // Pads & gloves
+   const gear=[-1,1].map(()=>{
+    for(let i=0;i<3;i++)shape(ivory,[[.105+i*.31,.105,.116],[.179+i*.31,.105,.116]],22)
+    shape(A,[[-.24,.081,.014,0,.113],[.03,.119,.045,0,.104],[.72,.102,.04,0,.097],[1,.08,.026,0,.087]],16)
+    for(let i=-3;i<=3;i++){let zz=.15-.005*i*i;shape(A,[[-.12,.01,.013,i*.024,zz],[.03,.014,.022,i*.024,zz],[.84,.012,.019,i*.022,zz],[1,.012,.014,i*.022,zz]],7)}
+    ell(A,0,-.06,.112,.111,.21,.049);for(let i of [.13,.76])box(B,0,i,.174,.15,.032,.006);box(ivory,0,.29,.174,.059,.105,.009)
+    const pad=mesh(root)
+    ell(ivory,0,0,0,.054,.056,.049,8);for(let j=-1;j<3;j++)ell(j===2?B:ivory,j*.019-.009,0,.032,.013,.05,.026,7)
+    const hand=mesh(root);hand.scale.setScalar(1.45)
+    return {pad,hand}
+   })
+   // Bat
+   let stick=group(root)
+   shape('#19253d',[[-.217,.016],[.132,.016]])
+   for(let j=0;j<15;j++)shape('#788392',[[-.18+j*.02,.0165],[-.178+j*.02,.0165]],8)
+   box('#ffdfa6',0,-.476,0,.111,.57,.061);box('#d99c55',0,-.49,.03,.048,.51,.017)
+   for(let s of [-1,1]){box(navy,0,-.326,.04*s,.095,.21,.005);box('#a4ff44',0,-.248,.045*s,.069,.044,.005);box('#f5ebe0',0,-.322,.045*s,.036,.068,.005)}
+   box(B,0,-.76,0,.111,.013,.06);mesh(stick)
+   const pWQ=new T.Quaternion(),pInv=new T.Quaternion(),rWQ=new T.Quaternion(),dQ=new T.Quaternion(),v0=V(),v1=V(),tDir=V()
+   const aimBone=(b,c,from,to)=>{
+    if(!b||!c)return
+    b.quaternion.copy(b.userData.restQ);b.updateMatrixWorld(true)
+    b.getWorldPosition(v0);c.getWorldPosition(v1)
+    v1.sub(v0).normalize();tDir.copy(to).sub(from).normalize().applyQuaternion(rWQ)
+    dQ.setFromUnitVectors(v1,tDir)
+    b.parent.getWorldQuaternion(pWQ);pInv.copy(pWQ).invert()
+    b.quaternion.premultiply(pInv.multiply(dQ).multiply(pWQ));b.updateMatrixWorld(true)
+   }
+   function pose(hip,yaw,lean,feet,hands,watch,batEnd,bladeQ,toes,free,motion){
+    const fade=1-(free?.weight??0),roll=(motion?.roll??0)*fade,nod=(motion?.nod??0)*fade
+    body.position.copy(hip);body.rotation.set(lean,yaw,roll,'YXZ')
+    const at=(x,y,z)=>V(x,y,z).applyQuaternion(body.quaternion).add(hip)
+    head3.position.copy(at(0,.731,.044));head3.rotation.set(-.08+nod,watch,roll*.31,'YXZ')
+    stick.position.copy(hands);let axis=hands.clone().sub(batEnd).normalize()
+    stick.quaternion.setFromUnitVectors(Y,axis);stick.rotateY(.25)
+    if(bladeQ)stick.quaternion.copy(bladeQ)
+    root.updateMatrixWorld(true);root.getWorldQuaternion(rWQ)
+    if(bones.hips){
+     v0.copy(hip).applyMatrix4(root.matrixWorld);bones.hips.parent.worldToLocal(v0);bones.hips.position.copy(v0)
+     bones.hips.parent.getWorldQuaternion(pWQ);bones.hips.quaternion.copy(pWQ.invert().multiply(rWQ).multiply(body.quaternion));bones.hips.updateMatrixWorld(true)
+    }
+    if(bones.head){
+     bones.head.parent.getWorldQuaternion(pWQ);bones.head.quaternion.copy(pWQ.invert().multiply(rWQ).multiply(head3.quaternion));bones.head.updateMatrixWorld(true)
+     bones.head.getWorldPosition(v0);root.worldToLocal(v0);head3.position.copy(v0).add(V(0,.075,.018).applyQuaternion(head3.quaternion))
+    }
+    for(let i=0;i<2;i++){
+     const d=i?1:-1,foot=feet[i],ankle=foot.clone().add(V(0,.083,0)),h=at(.115*d,0,-.01),toe=toes?.[i]??yaw
+     const kneel=i?0:(motion?.kneel??0)*fade,heel=i?0:(motion?.heel??0)*fade
+     const pole=V(sin(toe),.08,cos(toe)).lerp(V(.12,-.89,-1),kneel)
+     const knee=joint(h,ankle,.459,pole)
+     if(kneel)knee.y=max(knee.y,.165*kneel)
+     aimBone(bones.upleg[i],bones.leg[i],h,knee)
+     aimBone(bones.leg[i],bones.foot[i],knee,ankle)
+     aimBone(bones.foot[i],bones.toe[i],V(0,0,0),V(sin(toe),-.38+.3*heel,cos(toe)))
+     gear[i].pad.position.copy(knee);gear[i].pad.scale.y=-knee.distanceTo(ankle)
+     gear[i].pad.quaternion.setFromUnitVectors(V(0,-1,0),ankle.clone().sub(knee).normalize());gear[i].pad.rotateY(toe)
+     const shoulder=bones.arm[i]?(bones.arm[i].getWorldPosition(v0),root.worldToLocal(v0.clone())):at(.196*d,.483,.014)
+     const wrist=V(0,d*.054,0).applyQuaternion(stick.quaternion).add(hands)
+     if(i===1&&free)wrist.lerp(free.point,free.weight)
+     const lift=(motion?.elbow??0)*fade
+     const armPole=V(-d*.62,-.8,.63)
+     if(i&&bladeQ)armPole.set(.34,-.82,-.84).lerp(V(-.58,.72,-.86),min(1,lift))
+     else armPole.lerp(V(.9,-.32,.48),lift*.65)
+     const elbow=joint(shoulder,wrist,.275,armPole)
+     aimBone(bones.arm[i],bones.fore[i],shoulder,elbow)
+     aimBone(bones.fore[i],bones.hand[i],elbow,wrist)
+     gear[i].hand.position.copy(wrist).add(V(0,0,.02).applyQuaternion(stick.quaternion))
+     gear[i].hand.quaternion.identity().slerp(stick.quaternion,(motion?.weight??0)*fade)
+    }
+   }
+   return {root,pose,stick}
+  }
+ }
  lowDetail=!detail
  let num=detail&&bat&&texture(256,256,c=>{c.fillStyle=ink;c.font='bold 37px Arial';c.textAlign='center';c.fillText(short(teamID),128,53);c.font='900 150px Arial';c.fillText('07',128,190);c.fillRect(70,213,116,6)})
  if(!kits.has(teamID))kits.set(teamID,fabric(A,B,skin,hair,teamID))
