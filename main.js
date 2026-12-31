@@ -1,6 +1,6 @@
 import {RADIUS,SWING,PERFECT,GOOD,RELEASE,advance,timingError,grade,meterAt} from './timing.js'
 import {selectShot,gesture} from './shots.js'
-import {athlete,fabric,loadAthlete} from './athlete.js'
+import {athlete,fabric,loadAthlete,cloneBatter} from './athlete.js'
 import {swingPose,sweep} from './batting.js'
 import {shotPath} from './flight.js'
 import {bowlerMotion,trajectory,nextDelivery,deliveryProfile,runningPose,length as pitchLength} from './motion.js'
@@ -434,7 +434,7 @@ function build(){
  kits.clear()
  if(cpu){if(!base){render();base=ptr}ptr=base}
  activeFielder=null;cacheFrame=false;actors=group();shadowPairs=[];bails=[]
- batter=player(+team.value,true,true);bowler=player(opp,false,true)
+ batter=player(+team.value,true,true,true);bowler=player(opp,false,true)
  other=player(+team.value,true);keeper=player(opp);keeper.root.visible=false
  setGuard()
  fielders=[[-8,-16],[8,-19],[-17,-30],[19,-34],[-29,-9],[32,-13],[1,-48],[-24,22],[28,18]].map(([x,z])=>{
@@ -465,7 +465,7 @@ function build(){
  for(let actor of [batter,bowler,other,keeper,...fielders]){
   const root=actor.root;root.staticField=actor!==batter&&actor!==bowler
   root.traverse(o=>{
-   if(!o.isMesh||o.material.map&&!o.material.isMeshPhongMaterial)return
+   if(!o.isMesh||o.isSkinnedMesh||o.material.map&&!o.material.isMeshPhongMaterial)return
    const s=new T.Mesh(o.geometry,shadowMat)
    s.playerRoot=o.playerRoot=root;s.isShadow=true;s.far=actor!==batter;s.matrixAutoUpdate=false;s.frustumCulled=false
    s.staticField=o.staticField=root.staticField
