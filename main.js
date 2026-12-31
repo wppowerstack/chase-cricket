@@ -329,26 +329,67 @@ function joint(a,b,len,pole){
  let v=b.clone().sub(a),p=pole.addScaledVector(v,-pole.dot(v)/max(.00001,v.lengthSq())).normalize()
  return a.clone().lerp(b,.5).addScaledVector(p,sqrt(max(.0003,len*len-v.lengthSq()/4)))
 }
+function jerseyTex(A,B,ink,code){
+ const cv=document.createElement('canvas');cv.width=1024;cv.height=1024;const c=cv.getContext('2d')
+ c.fillStyle=A;c.fillRect(0,0,1024,1024)
+ // Athletic micro-mesh & subtle diagonal stripes
+ c.fillStyle='#00000012'
+ for(let y=0;y<1024;y+=16)c.fillRect(0,y,1024,5)
+ c.fillStyle='#ffffff14'
+ for(let i=-4;i<16;i++){c.beginPath();c.moveTo(i*90,0);c.lineTo(i*90+32,0);c.lineTo(i*90-220,1024);c.lineTo(i*90-252,1024);c.fill()}
+ // Shoulder / sleeve / collar accent bands
+ c.fillStyle=B
+ c.fillRect(0,0,1024,110);c.fillRect(0,870,1024,154)
+ c.fillRect(0,550,90,320);c.fillRect(340,550,130,320);c.fillRect(770,550,254,320)
+ c.fillStyle='#ffffffcc';c.fillRect(0,110,1024,8);c.fillRect(0,862,1024,8)
+ // Chest band + team code (Front U ~0.47..0.75, V ~0.57..0.79)
+ c.fillStyle=B;c.fillRect(495,640,260,74)
+ c.fillStyle='#ffffffdd';c.fillRect(495,636,260,4);c.fillRect(495,714,260,4)
+ c.fillStyle='#ffffff';c.font='900 42px Arial';c.textAlign='center';c.textBaseline='middle'
+ c.fillText(code,625,677)
+ // Back name + 07 (Back U ~0.08..0.33, V ~0.58..0.81)
+ c.fillStyle=ink;c.font='800 30px Arial';c.fillText(code,210,618)
+ c.font='900 108px Arial';c.fillText('07',210,715)
+ const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.flipY=false;t.anisotropy=4;return t
+}
 function player(teamID,bat=false,detail=false,isBatter=false){
  const root=group(actors),body=group(root),head3=group(root),A=colors[teamID],B=trim[teamID],D=new T.Color(A).multiplyScalar(.55),ink=teamID===0?navy:ivory
  if(isBatter){
   const model=cloneBatter()
   if(model){
    model.scale.setScalar(1.03)
+   const jTex=jerseyTex(A,B,ink,short(teamID))
+   const pTex=texture(512,512,(c,w,h)=>{c.fillStyle=A;c.fillRect(0,0,w,h);c.fillStyle='#00000018';for(let y=0;y<h;y+=8)c.fillRect(0,y,w,2);c.fillStyle=B;c.fillRect(0,0,46,h);c.fillRect(w-46,0,46,h)})
+   pTex.flipY=false
    model.traverse(o=>{
     if(!o.isMesh)return
     o.frustumCulled=false
     if(o.material){
      o.material=o.material.clone()
-     if(o.name==='outfit_top'){o.material.map=null;o.material.color.set(A)}
-     else if(o.name==='outfit_bottom'){o.material.map=null;o.material.color.set(A).multiplyScalar(.9)}
-     else if(o.name==='outfit_shoes'){o.material.color.set('#f4f6fa')}
+     if(o.name==='outfit_top'){o.material.map=jTex;o.material.color.set('#ffffff');o.material.roughness=.85;o.material.metalness=0}
+     else if(o.name==='outfit_bottom'){o.material.map=pTex;o.material.color.set('#eeeeee');o.material.roughness=.88;o.material.metalness=0}
+     else if(o.name==='outfit_shoes'){o.material.color.set('#f2f4f8');o.material.roughness=.7}
+     else if(o.name==='AvatarHead'||o.name==='AvatarBody'){o.material.color.set('#b87b56');o.material.roughness=.8;o.material.metalness=0}
+     else if(o.name==='AvatarLeftEyeball'||o.name==='AvatarRightEyeball'){o.material.color.set('#dcd6cc');o.material.roughness=.25}
+     else if(o.name==='AvatarEyelashes'){o.material.color.set('#1a1412');o.material.roughness=.85}
+     else if(o.name==='AvatarTeethUpper'||o.name==='AvatarTeethLower'){o.material.color.set('#d8d0c4')}
     }
    })
    root.add(model)
    const bone=name=>model.getObjectByName(name)
    const bones={hips:bone('Hips'),head:bone('Head'),arm:[bone('RightArm'),bone('LeftArm')],fore:[bone('RightForeArm'),bone('LeftForeArm')],hand:[bone('RightHand'),bone('LeftHand')],upleg:[bone('RightUpLeg'),bone('LeftUpLeg')],leg:[bone('RightLeg'),bone('LeftLeg')],foot:[bone('RightFoot'),bone('LeftFoot')],toe:[bone('RightToeBase'),bone('LeftToeBase')]}
    Object.values(bones).flat().forEach(b=>{if(b)b.userData.restQ=b.quaternion.clone()})
+   // Curl fingers on both hands into a natural bat-gripping fist
+   for(const [hi,side] of ['Right','Left'].entries()){
+    const s=hi?1:-1
+    for(const f of ['Index','Middle','Ring','Pinky']){
+     for(const [j,ang] of [[1,.95],[2,1.25],[3,1.05]]){const fb=bone(side+'Hand'+f+j);if(fb)fb.rotateX(ang)}
+    }
+    const t1=bone(side+'HandThumb1'),t2=bone(side+'HandThumb2'),t3=bone(side+'HandThumb3')
+    if(t1){t1.rotateX(.45);t1.rotateZ(s*-.45)}
+    if(t2)t2.rotateX(.55)
+    if(t3)t3.rotateX(.45)
+   }
    // Helmet
    shape(A,[[-.009,.112,.129,0,-.011,B],[.004,.119,.13,0,-.012,B],[.012,.118,.13,0,-.012],[.061,.112,.123,0,-.012],[.11,.088,.092],[.132,.061,.066],[.146,0,0]],22)
    ell(A,0,.013,.095,.112,.01,.094,18);ell(navy,0,.019,-.138,.046,.014,.005)
@@ -364,7 +405,7 @@ function player(teamID,bat=false,detail=false,isBatter=false){
     ell(A,0,-.06,.112,.111,.21,.049);for(let i of [.13,.76])box(B,0,i,.174,.15,.032,.006);box(ivory,0,.29,.174,.059,.105,.009)
     const pad=mesh(root)
     ell(ivory,0,0,0,.054,.056,.049,8);for(let j=-1;j<3;j++)ell(j===2?B:ivory,j*.019-.009,0,.032,.013,.05,.026,7)
-    const hand=mesh(root);hand.scale.setScalar(1.45)
+    const hand=mesh(root);hand.scale.setScalar(1.18)
     return {pad,hand}
    })
    // Bat
@@ -422,7 +463,12 @@ function player(teamID,bat=false,detail=false,isBatter=false){
      const elbow=joint(shoulder,wrist,.275,armPole)
      aimBone(bones.arm[i],bones.fore[i],shoulder,elbow)
      aimBone(bones.fore[i],bones.hand[i],elbow,wrist)
-     gear[i].hand.position.copy(wrist).add(V(0,0,.02).applyQuaternion(stick.quaternion))
+     if(bones.hand[i]&&!(i===1&&free?.weight>.3)){
+      bones.hand[i].parent.getWorldQuaternion(pWQ)
+      dQ.copy(rWQ).multiply(stick.quaternion).multiply(new T.Quaternion().setFromEuler(new T.Euler(0,d*PI/2,0)))
+      bones.hand[i].quaternion.copy(pWQ.invert().multiply(dQ));bones.hand[i].updateMatrixWorld(true)
+     }
+     gear[i].hand.position.copy(wrist)
      gear[i].hand.quaternion.identity().slerp(stick.quaternion,(motion?.weight??0)*fade)
     }
    }
